@@ -20,4 +20,6 @@ Requires Arbor 0.7.0 or later and Python 3 (standard library only) for the tools
 
 Build the jar: `./gradlew -p mod jar -ParborDir=<Arbor checkout>` (JDK 25; builds `mod/build/libs/arbor-worldmap.jar`). Checks: `python3 -m pytest tests` (needs numpy).
 
+Live tiles (Arbor 0.8.0 or later): with the mod enabled, `/worldmap snapshot [radius]` (permission 2) writes a 16 x 16 PNG per loaded chunk within `radius` (default 8, at most 16) of each player to `worldmap-data/live/<dimension>/<cx>/<cz>.png`, read in one `Server.chunkSurface` call per chunk (never loads a chunk), coloured with the same table as `mca2tiles` (`tools/gen_block_colors.py` keeps `mod/resources/block-colors.txt` in sync; the tests fail when it is stale). On Arbor 0.7.0 the command says it needs 0.8.0.
+
 Always run mca2tiles on a copy of a world. MIT licensed.

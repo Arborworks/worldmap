@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live tiles: `/worldmap snapshot [radius]` writes a PNG per loaded chunk near each player using Arbor's new `Server.chunkSurface` (Arbor 0.8.0 or later; the mod still loads on 0.7.0 and says so). `BlockColors` ports the offline colour table from a generated resource (`tools/gen_block_colors.py`, checked by `tests/test_block_colors.py`). See docs/FORMAT.md, "Live tiles".
 - A Gradle wrapper (the README's `./gradlew -p mod jar` now works), the Gradle cache is no longer tracked, and a `check` workflow is run by localci (mod jar + the tile format tests in a throwaway venv; `python3 tests/test_roundtrip.py` also runs them without pytest).
 
 ## 0.1.0 (2026-12-13)
