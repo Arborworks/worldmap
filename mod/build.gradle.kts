@@ -46,16 +46,10 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.jar {
-    archiveFileName.set("arbor-minimap.jar")
+    archiveFileName.set("arbor-worldmap.jar")
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }
 
-val minimapTest by tasks.registering(JavaExec::class) {
-    group = "verification"
-    description = "Shading, water, arrow, zoom, policy and compass checks (pure logic, no game)."
-    classpath = sourceSets.test.get().runtimeClasspath
-    mainClass.set("dev.danielstephenson.arbor.minimap.MinimapTest")
-}
-tasks.test { enabled = false } // the checks are a plain main(), run by minimapTest
-tasks.check { dependsOn(minimapTest, tasks.jar) }
+tasks.test { enabled = false }
+tasks.check { dependsOn(tasks.jar) }

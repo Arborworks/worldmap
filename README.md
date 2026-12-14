@@ -11,4 +11,13 @@ A live 3D world map in the browser, fed by an Arbor server mod. First slice; see
 - `viewer/`: WebGL2 viewer. Params: `data`, `dim`, `at=x,z`, `dist`, `r`, `max`, `events`.
 - `mod/`: Arbor server mod (compileOnly against the Arbor API jar; `-ParborApi=...`). Off by default; policy `worldmap`.
 
+## Install
+
+Requires Arbor 0.7.0 or later and Python 3 (standard library only) for the tools.
+
+1. Download `worldmap-0.1.0.tar.gz` from the release: it holds `tools/` and `viewer/`. Run `mca2tiles` on a **copy** of the world, then `devserver.py --data OUT` to look at the tiles in a browser (or serve `viewer/` and the tiles yourself).
+2. Optional, first slice: put `arbor-worldmap-0.1.0.jar` in the Arbor mods folder. It is off by default: set `enabled=true` in its config (bind 127.0.0.1, port 8123) to have the server serve tiles from `worldmap-data/` and live player markers. It writes nothing to the world; removing the jar leaves only `worldmap-data/`, which you can delete.
+
+Build the jar: `./gradlew -p mod jar -ParborDir=<Arbor checkout>` (JDK 25; builds `mod/build/libs/arbor-worldmap.jar`). Checks: `python3 -m pytest tests` (needs numpy).
+
 Always run mca2tiles on a copy of a world. MIT licensed.
