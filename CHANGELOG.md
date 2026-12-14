@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A Gradle wrapper (the README's `./gradlew -p mod jar` now works), the Gradle cache is no longer tracked, and a `check` workflow is run by localci (mod jar + `pytest tests`).
+- A Gradle wrapper (the README's `./gradlew -p mod jar` now works), the Gradle cache is no longer tracked, and a `check` workflow is run by localci (mod jar + the tile format tests; `python3 tests/test_roundtrip.py` runs them without pytest).
 
 ## 0.1.0 (2026-12-13)
 

@@ -27,5 +27,6 @@ jobs:
           cd "$RUNNER_TEMP/mc-arbor" && JAVA_HOME="${ARBOR_JDK:-/root/scratch/jdk25/jdk-25.0.5.1+2}" ./gradlew -q :api:jar
       - name: mod jar (gradle check)
         run: JAVA_HOME="${ARBOR_JDK:-/root/scratch/jdk25/jdk-25.0.5.1+2}" ./gradlew -q -p mod check -ParborDir="$RUNNER_TEMP/mc-arbor"
-      - name: tile format tests (pytest; needs numpy)
-        run: python3 -m pytest -q -p no:cacheprovider tests
+      # Plain python, not pytest: localci's python3 shim has no pytest (the tests are plain asserts).
+      - name: tile format tests (needs numpy)
+        run: python3 tests/test_roundtrip.py
