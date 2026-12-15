@@ -39,7 +39,7 @@ public final class WorldmapMod implements ArborMod {
         }
         live = new LiveTiles(BlockColors.load(), Path.of(cfg.get("data-dir", "worldmap-data")));
         c.commands().command("worldmap").permission(2).literal("snapshot", snap -> snap
-                .optionalArgument("radius", ArgType.INTEGER).executes(this::snapshot));
+                .optionalArgument("radius", ArgType.INTEGER).executes(this::snapshot)).register();
         var ev = c.events();
         ev.onTick(s -> { if (s.tickCount() % 10 == 0) players(); });
         // Gap: no unified "block changed" event. Player break/place only; pistons, fire, fluids are missed.
