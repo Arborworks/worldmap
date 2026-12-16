@@ -76,6 +76,15 @@ public final class WorldmapServerTest {
         check(full.read("/etc/passwd").isEmpty(), "an absolute path stays below the root");
         check(full.read("big.bin").isEmpty(), "a file above the size cap is refused");
         if (linked) check(full.read("link.txt").isEmpty(), "a symlink out of the data folder is refused");
+        if (linked) {   // the data folder sits behind a link and is created only after the store was made
+            Files.createDirectories(base.resolve("disk"));
+            Files.createSymbolicLink(base.resolve("mnt"), base.resolve("disk"));
+            TileStore late = new TileStore(base.resolve("mnt/late"));
+            check(late.read("manifest.json").isEmpty(), "a data folder that does not exist yet serves nothing");
+            Files.createDirectories(base.resolve("disk/late"));
+            Files.writeString(base.resolve("disk/late/manifest.json"), "{}");
+            check(late.read("manifest.json").isPresent(), "a data folder behind a link is served once it exists");
+        }
         TileStore height = new TileStore(data, WorldmapPolicy.Mode.HEIGHTMAP);
         check(height.read("tiles/overworld/0/0.bin").isEmpty(), "heightmap mode does not serve voxel tiles");
         check(height.read("lod/overworld/0/0.bin").isPresent(), "heightmap mode still serves the lod tiles");

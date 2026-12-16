@@ -16,7 +16,6 @@ public final class TileStore {
     public static final long MAX_FILE = 8L * 1024 * 1024;
 
     private final Path root;
-    private final Path realRoot;
     private final WorldmapPolicy.Mode mode;
 
     public TileStore(Path root) {
@@ -25,13 +24,6 @@ public final class TileStore {
 
     public TileStore(Path root, WorldmapPolicy.Mode mode) {
         this.root = root.toAbsolutePath().normalize();
-        Path real;
-        try {
-            real = this.root.toRealPath();
-        } catch (IOException e) {
-            real = this.root;
-        }
-        this.realRoot = real;
         this.mode = mode;
     }
 
@@ -43,7 +35,7 @@ public final class TileStore {
             Path p = root.resolve(rel).normalize();
             if (!p.startsWith(root) || !Files.isRegularFile(p)) return Optional.empty();
             Path real = p.toRealPath();   // follows links: a link that leaves the data folder is refused
-            if (!real.startsWith(realRoot)) return Optional.empty();
+            if (!real.startsWith(root.toRealPath())) return Optional.empty();
             if (Files.size(real) > MAX_FILE) return Optional.empty();
             return Optional.of(Files.readAllBytes(real));
         } catch (IOException | InvalidPathException e) {

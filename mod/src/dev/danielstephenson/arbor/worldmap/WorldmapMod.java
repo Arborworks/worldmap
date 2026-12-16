@@ -39,6 +39,10 @@ public final class WorldmapMod implements ArborMod {
             server.start();
             markers = new PlayerMarkers(cfg.getBoolean("show-players", true), cfg.get("hide-players", ""));
             c.logger().info("worldmap serving " + data + " (mode " + mode + ") on " + bind + ":" + server.port());
+            if (mode == WorldmapPolicy.Mode.HEIGHTMAP && java.nio.file.Files.isDirectory(data.resolve("tiles"))) {
+                c.logger().info("worldmap: the data folder has detailed 3D tiles, but mode=heightmap does not serve them. "
+                        + "Set mode=surface or mode=full to show them.");
+            }
             if (!WorldmapPolicy.isLoopback(bind)) {
                 c.logger().info("worldmap WARNING: bind=" + bind + " lets other machines read the map and live player positions, "
                         + "with no login. Keep 127.0.0.1 and put a reverse proxy with a login in front, or accept that it is public.");
