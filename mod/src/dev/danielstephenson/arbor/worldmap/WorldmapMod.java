@@ -87,6 +87,9 @@ public final class WorldmapMod implements ArborMod {
     }
 
     private void players() {
+        if (server == null) {
+            return;   // stopped: a tick can still arrive while the server shuts down
+        }
         StringBuilder sb = new StringBuilder("{\"players\":[");
         boolean first = true;
         for (Player p : ctx.server().players()) {
