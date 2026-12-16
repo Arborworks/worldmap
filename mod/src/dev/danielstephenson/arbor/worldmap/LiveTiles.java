@@ -29,10 +29,23 @@ public final class LiveTiles {
         Optional<ChunkSurface> s = server.chunkSurface(dimension, cx, cz, ChunkSurface.Kind.MOTION_BLOCKING);
         if (s.isEmpty()) return false;
         BufferedImage img = render(s.get());
-        Path p = root.resolve(dimension.replace(':', '_')).resolve(Integer.toString(cx)).resolve(cz + ".png");
+        Path p = root.resolve(safe(dimension)).resolve(Integer.toString(cx)).resolve(cz + ".png");
         Files.createDirectories(p.getParent());
-        ImageIO.write(img, "png", p.toFile());
+        // Written to a temporary file and moved in, so a crash or a full disk never leaves a half-written tile.
+        Path tmp = p.resolveSibling(cz + ".png.tmp");
+        try {
+            ImageIO.write(img, "png", tmp.toFile());
+            Files.move(tmp, p, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            try { Files.deleteIfExists(tmp); } catch (IOException ignored) { }
+            throw e;
+        }
         return true;
+    }
+
+    /** A dimension id as one folder name: nothing but letters, digits, '.', '_' and '-'. */
+    static String safe(String dimension) {
+        return dimension.replaceAll("[^A-Za-z0-9._-]", "_");
     }
 
     BufferedImage render(ChunkSurface s) {

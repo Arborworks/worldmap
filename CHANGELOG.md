@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Security: `mode=heightmap` (the default) now really hides the voxel `tiles/` folder (before, the mode was only logged); symlinks out of the data folder, NUL bytes and files above 8 MiB are refused; GET only; at most 64 concurrent requests and 16 event streams; a slow browser can no longer block the game thread (events go through a bounded queue and a stream that falls behind is dropped); a warning is logged when `bind` is not loopback.
+- Fixed: player names and dimension ids are now escaped in event JSON (a backslash in a name broke the JSON).
+- Privacy: new config `show-players` and `hide-players`; no marker work when nobody watches. README lists what is exposed.
+- Stability: live tiles are written atomically (no half-written PNG after a crash or full disk); `/worldmap snapshot` is capped at 1500 chunks; after stop the command answers instead of failing.
+- Viewer: keyboard zoom/turn/arrow-pan, a pan/orbit button for touch, wrapped HUD on phones, a clear retrying message when the server is down, bad events no longer throw.
+- Checks: the Java checks now run in `gradle check` (they were never wired in); new `WorldmapServerTest`.
+
 ## 0.2.0 (2026-12-15)
 
 - Fixed: no error when a tick arrives after the server has stopped.

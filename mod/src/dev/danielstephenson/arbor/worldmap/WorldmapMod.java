@@ -10,9 +10,12 @@ import java.util.Optional;
 
 /** Arbor server mod: live world map over HTTP. Off by default. */
 public final class WorldmapMod implements ArborMod {
+    /** Most chunks one /worldmap snapshot looks at (the game thread does the work). */
+    static final int MAX_SNAPSHOT_CHUNKS = 1500;
     private ModContext ctx;
     private WorldmapServer server;
     private LiveTiles live;
+    private PlayerMarkers markers = new PlayerMarkers(false, "");
     private final ChunkSource chunks = ChunkSource.NONE; // gap: see ChunkSource
 
     @Override public String id() { return "arbor-worldmap"; }
@@ -30,9 +33,16 @@ public final class WorldmapMod implements ArborMod {
         }
         try {
             Path data = Path.of(cfg.get("data-dir", "worldmap-data"));
-            server = new WorldmapServer(cfg.get("bind", "127.0.0.1"), cfg.getInt("port", 8123), new TileStore(data));
+            String bind = cfg.get("bind", "127.0.0.1");
+            var mode = WorldmapPolicy.mode(cfg.get("mode", "heightmap"));
+            server = new WorldmapServer(bind, cfg.getInt("port", 8123), new TileStore(data, mode));
             server.start();
-            c.logger().info("worldmap serving " + data + " (mode " + WorldmapPolicy.mode(cfg.get("mode", "heightmap")) + ")");
+            markers = new PlayerMarkers(cfg.getBoolean("show-players", true), cfg.get("hide-players", ""));
+            c.logger().info("worldmap serving " + data + " (mode " + mode + ") on " + bind + ":" + server.port());
+            if (!WorldmapPolicy.isLoopback(bind)) {
+                c.logger().info("worldmap WARNING: bind=" + bind + " lets other machines read the map and live player positions, "
+                        + "with no login. Keep 127.0.0.1 and put a reverse proxy with a login in front, or accept that it is public.");
+            }
         } catch (Exception e) {
             c.logger().info("worldmap could not start: " + e);
             return;
@@ -53,8 +63,9 @@ public final class WorldmapMod implements ArborMod {
      * 8, at most 16) of every player, and tells the viewer to refetch them. Needs Arbor 0.8.0 (Server.chunkSurface).
      */
     private void snapshot(CommandSender sender) {
+        if (live == null) { sender.reply("worldmap is stopped"); return; }
         int radius = Math.max(0, Math.min(16, sender.args().has("radius") ? sender.args().integer("radius") : 8));
-        int written = 0;
+        int written = 0, tried = 0;
         long t0 = System.nanoTime();
         try {
             for (Player p : ctx.server().players()) {
@@ -63,6 +74,7 @@ public final class WorldmapMod implements ArborMod {
                 int pcz = Math.floorDiv((int) Math.floor(at.z()), 16);
                 for (int dx = -radius; dx <= radius; dx++) {
                     for (int dz = -radius; dz <= radius; dz++) {
+                        if (++tried > MAX_SNAPSHOT_CHUNKS) break;   // keeps one command from stalling the server thread
                         if (live.write(ctx.server(), at.dimension(), pcx + dx, pcz + dz)) {
                             written++;
                             chunkDirty(at.dimension(), pcx + dx, pcz + dz);
@@ -83,26 +95,24 @@ public final class WorldmapMod implements ArborMod {
     }
 
     private void chunkDirty(String dim, int cx, int cz) {
-        if (server != null) server.emit("chunk", "{\"dim\":\"" + dim + "\",\"cx\":" + cx + ",\"cz\":" + cz + "}");
+        if (server != null) server.emit("chunk", "{\"dim\":\"" + Json.escape(dim) + "\",\"cx\":" + cx + ",\"cz\":" + cz + "}");
     }
 
     private void players() {
         if (server == null) {
             return;   // stopped: a tick can still arrive while the server shuts down
         }
-        StringBuilder sb = new StringBuilder("{\"players\":[");
-        boolean first = true;
+        if (server.streams() == 0) return;   // nobody is watching: no work on the game thread
+        var all = new java.util.ArrayList<PlayerMarkers.Entry>();
         for (Player p : ctx.server().players()) {
             var l = p.location();
-            if (!first) sb.append(',');
-            first = false;
-            sb.append(String.format("{\"id\":\"%s\",\"name\":\"%s\",\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"yaw\":%.0f}",
-                    p.uuid(), p.name().replace("\"", ""), l.x(), l.y(), l.z(), l.yaw()));
+            all.add(new PlayerMarkers.Entry(p.uuid().toString(), p.name(), l.x(), l.y(), l.z(), l.yaw()));
         }
-        server.emit("players", sb.append("]}").toString());
+        server.emit("players", markers.json(all));
     }
 
     private void stop() {
+        live = null;
         if (server != null) { server.stop(); server = null; }
     }
 }
