@@ -20,6 +20,9 @@ Header 20 bytes `<4sBBHiihH`: magic `WML1`, version, step (blocks per sample), s
 Then palette RGBA, then u16 heights (0 = no data, else h-hMin+1; rows by z then x), then u8 colour index per sample.
 Tree canopies/logs are skipped so the LOD shows ground.
 
+## Live tiles
+`/data/live/<dim with ':' as '_'>/<cx>/<cz>.png`: 16 x 16 RGBA PNG of a loaded chunk's top blocks (the `MOTION_BLOCKING` heightmap, so plants are skipped; air columns are transparent), one pixel per block, pixel (x, z) = block column (x, z) of the chunk. Colours are `tools/mca2tiles/colors.py` (water unshaded); a column higher than its northern neighbour is 10% brighter, lower 10% darker. Written by `/worldmap snapshot`; a `chunk` event follows each write.
+
 ## SSE events (JSON data)
 - `hello` `{v:1}`
 - `players` `{players:[{id,name,x,y,z,yaw}]}` (about 2 Hz)

@@ -45,7 +45,7 @@ public final class WorldmapServer {
         String rel = x.getRequestURI().getPath().substring("/data/".length());
         var bytes = tiles.read(rel);
         if (bytes.isEmpty()) { x.sendResponseHeaders(404, -1); x.close(); return; }
-        x.getResponseHeaders().add("Content-Type", rel.endsWith(".json") ? "application/json" : "application/octet-stream");
+        x.getResponseHeaders().add("Content-Type", rel.endsWith(".json") ? "application/json" : rel.endsWith(".png") ? "image/png" : "application/octet-stream");
         x.getResponseHeaders().add("Cache-Control", "no-cache");
         x.sendResponseHeaders(200, bytes.get().length);
         try (OutputStream o = x.getResponseBody()) { o.write(bytes.get()); }
