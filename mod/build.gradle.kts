@@ -53,3 +53,13 @@ tasks.jar {
 
 tasks.test { enabled = false }
 tasks.check { dependsOn(tasks.jar) }
+
+// The plain-main checks under test/ (no game): run as part of `check`.
+val unitChecks = listOf("dev.danielstephenson.arbor.worldmap.WorldmapModTest", "dev.danielstephenson.arbor.worldmap.WorldmapServerTest")
+val unitTasks = unitChecks.map { cls ->
+    tasks.register<JavaExec>("run" + cls.substringAfterLast('.')) {
+        classpath = sourceSets.test.get().runtimeClasspath
+        mainClass.set(cls)
+    }
+}
+tasks.check { dependsOn(unitTasks) }

@@ -99,7 +99,8 @@ function box(w, h, col) {   // a marker box mesh in the shared scene model (both
 async function fetchBuf(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(); S.fetched += b.byteLength; return b; }
 
 async function loadManifest() {
-  const man = S.manifest = await (await fetch(DATA + 'manifest.json')).json();
+  const mr = await fetch(DATA + 'manifest.json'); if (!mr.ok) throw new Error('the server answered ' + mr.status);
+  const man = S.manifest = await mr.json();
   const dn = Q.get('dim') || Object.keys(man.dimensions)[0]; S.dim = dn; const d = man.dimensions[dn];
   S.index = new Map(d.chunks.map(c => [key(c[0], c[1]), c]));
   $('title').textContent = 'World map: ' + dn + ' (' + man.mode + ')';
@@ -163,28 +164,43 @@ function connectEvents() {
   if (Q.get('events') === 'off') { $('sse').textContent = 'events: off'; return; }
   const es = new EventSource(url);
   es.onopen = () => $('sse').textContent = 'events: live';
-  es.onerror = () => $('sse').textContent = 'events: offline (static)';
-  es.addEventListener('players', (e) => applyPlayers(JSON.parse(e.data).players));
-  es.addEventListener('chunk', (e) => { const d = JSON.parse(e.data); const k = key(d.cx, d.cz); if (d.dim && d.dim !== S.dim) return;
-    if (!S.index.has(k)) S.index.set(k, [d.cx, d.cz, 0, 0]); if (S.chunks.has(k)) loadChunk(d.cx, d.cz, d.v); });
-  es.addEventListener('policy', (e) => { if (JSON.parse(e.data).worldmap === 'off') { document.body.innerHTML = '<div id="msg" style="display:flex">This server has turned the world map off.</div>'; es.close(); } });
+  es.onerror = () => $('sse').textContent = es.readyState === 2 ? 'events: closed (reload the page)' : 'events: server not reachable, retrying';
+  const safe = f => e => { try { f(JSON.parse(e.data)); } catch (err) { console.warn('bad event', err); } };
+  es.addEventListener('players', safe(d => applyPlayers(d.players || [])));
+  es.addEventListener('chunk', safe(d => { const k = key(d.cx, d.cz); if (d.dim && d.dim !== S.dim) return;
+    if (!S.index.has(k)) S.index.set(k, [d.cx, d.cz, 0, 0]); if (S.chunks.has(k)) loadChunk(d.cx, d.cz, d.v); }));
+  es.addEventListener('policy', safe(d => { if (d.worldmap === 'off') { document.body.innerHTML = '<div id="msg" style="display:flex">This server has turned the world map off.</div>'; es.close(); } }));
 }
 
 // ---------- camera input ----------
-let drag = null;
+let drag = null, panMode = false;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; });
-canvas.addEventListener('pointerup', () => drag = null);
+canvas.addEventListener('pointerdown', e => { if (e.isPrimary === false) { drag = null; return; }  canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey || panMode }; });
+canvas.addEventListener('pointerup', () => drag = null); canvas.addEventListener('pointercancel', () => drag = null);
 canvas.addEventListener('pointermove', e => {
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   if (drag.pan) pan(-dx * cam.dist * 0.0016, -dy * cam.dist * 0.0016);
   else { cam.yaw -= dx * 0.005; cam.pitch = Math.min(1.5, Math.max(0.08, cam.pitch + dy * 0.005)); }
 });
 canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.min(2500, Math.max(8, cam.dist * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-const keys = new Set(); addEventListener('keydown', e => keys.add(e.key.toLowerCase())); addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+const keys = new Set();
+const ALIAS = { arrowup: 'w', arrowdown: 's', arrowleft: 'a', arrowright: 'd' };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = ALIAS[e.key.toLowerCase()] || e.key.toLowerCase();
+  if (k === '+' || k === '=') cam.dist = Math.max(8, cam.dist / 1.2);          // keyboard zoom and orbit
+  else if (k === '-' || k === '_') cam.dist = Math.min(2500, cam.dist * 1.2);
+  else if (k === 'q') cam.yaw += 0.15; else if (k === 'e') cam.yaw -= 0.15;
+  else if (k === 'w' || k === 'a' || k === 's' || k === 'd') { keys.add(k); e.preventDefault(); return; }
+  else return;
+  e.preventDefault();
+});
+addEventListener('keyup', e => keys.delete(ALIAS[e.key.toLowerCase()] || e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
 function pan(right, fwd) { const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); cam.t[0] += right * c - fwd * s; cam.t[2] += -right * s - fwd * c; }
-let pinch = 0; canvas.addEventListener('touchmove', e => { if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) cam.dist = Math.min(2500, Math.max(8, cam.dist * pinch / d)); pinch = d; } }, { passive: true });
+let pinch = 0; canvas.addEventListener('touchmove', e => { if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) cam.dist = Math.min(2500, Math.max(8, cam.dist * pinch / d)); pinch = d; drag = null; }  }, { passive: true });
 canvas.addEventListener('touchend', () => pinch = 0);
+$('pan').addEventListener('click', () => { panMode = !panMode; $('pan').setAttribute('aria-pressed', String(panMode)); $('pan').textContent = panMode ? 'Mode: pan' : 'Mode: orbit'; });
 
 // ---------- frame loop ----------
 let last = performance.now(), frames = 0, fpsT = last, fps = 0, lastStream = 0;
@@ -211,4 +227,4 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 window.__wm = { S, cam, get idle() { return S.idle; }, backend };
-loadManifest().then(() => { connectEvents(); requestAnimationFrame(frame); }).catch(e => { $('msg').style.display = 'flex'; $('msg').textContent = 'Could not load ' + DATA + 'manifest.json: ' + e; });
+loadManifest().then(() => { connectEvents(); requestAnimationFrame(frame); }).catch(e => { $('msg').style.display = 'flex'; $('msg').textContent = 'The map server is not reachable (' + e + '). It may be down, off, or restarting. Trying again in 10 seconds.'; setTimeout(() => location.reload(), 10000); });
