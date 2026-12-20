@@ -13,14 +13,14 @@ A live 3D world map in the browser, fed by an Arbor server mod. First slice; see
 
 ## Install
 
-The mod requires Arbor 0.8.0 or later; the tools need Python 3 (standard library only).
+The mod requires Arbor 0.8.0 or later; `mca2tiles` and `synth_world.py` need Python 3 with `numpy` (`devserver.py` needs only the standard library).
 
 1. Download `worldmap-0.2.0.tar.gz` from the release: it holds `tools/` and `viewer/`. Run `mca2tiles` on a **copy** of the world, then `devserver.py --data OUT` to look at the tiles in a browser (or serve `viewer/` and the tiles yourself).
-2. Optional, first slice: put `arbor-worldmap-0.2.0.jar` in the Arbor mods folder. It is off by default: set `enabled=true` in its config (bind 127.0.0.1, port 8123) to have the server serve tiles from `worldmap-data/` and live player markers. It writes nothing to the world; removing the jar leaves only `worldmap-data/`, which you can delete.
+2. Optional, first slice: put `arbor-worldmap-0.2.0.jar` in the Arbor mods folder. It is off by default: set `enabled=true` in its config (bind 127.0.0.1, port 8123) to have the server serve tiles from `worldmap-data/` (config `data-dir`) and live player markers. The mod answers only `/data/` and `/events`, not the viewer page: serve `viewer/` from the same address, for example with a reverse proxy in front of both. It writes nothing to the world; removing the jar leaves only `worldmap-data/`, which you can delete.
 
-Build the jar: `./gradlew -p mod jar -ParborDir=<Arbor checkout>` (JDK 25; builds `mod/build/libs/arbor-worldmap.jar`). Checks: `python3 -m pytest tests` (needs numpy).
+Build the jar: `./gradlew -p mod jar -ParborDir=<Arbor checkout>` (JDK 25; builds `mod/build/libs/arbor-worldmap.jar`). Checks: `python3 -m pytest tests` (needs pytest and numpy) and `./gradlew -p mod check -ParborDir=<Arbor checkout>`. Give `-ParborDir` an absolute path: a relative one starts from `mod/`.
 
-Live tiles (Arbor 0.8.0 or later): with the mod enabled, `/worldmap snapshot [radius]` (permission 2) writes a 16 x 16 PNG per loaded chunk within `radius` (default 8, at most 16) of each player to `worldmap-data/live/<dimension>/<cx>/<cz>.png`, read in one `Server.chunkSurface` call per chunk (never loads a chunk), coloured with the same table as `mca2tiles` (`tools/gen_block_colors.py` keeps `mod/resources/block-colors.txt` in sync; the tests fail when it is stale). On Arbor 0.7.0 the command says it needs 0.8.0.
+Live tiles (Arbor 0.8.0 or later): with the mod enabled, `/worldmap snapshot [radius]` (permission 2) writes a 16 x 16 PNG per loaded chunk within `radius` (default 8, at most 16) of each player, looking at no more than 1500 chunks per command, to `worldmap-data/live/<dimension>/<cx>/<cz>.png`, read in one `Server.chunkSurface` call per chunk (never loads a chunk), coloured with the same table as `mca2tiles` (`tools/gen_block_colors.py` keeps `mod/resources/block-colors.txt` in sync; the tests fail when it is stale). On Arbor 0.7.0 the command says it needs 0.8.0.
 
 ## Privacy and security (read before turning it on)
 

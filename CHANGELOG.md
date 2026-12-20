@@ -9,7 +9,8 @@
 - Privacy: new config `show-players` and `hide-players`; no marker work when nobody watches. README lists what is exposed.
 - Stability: live tiles are written atomically (no half-written PNG after a crash or full disk); `/worldmap snapshot` is capped at 1500 chunks; after stop the command answers instead of failing.
 - Viewer: keyboard zoom/turn/arrow-pan, a pan/orbit button for touch, wrapped HUD on phones, a clear retrying message when the server is down, bad events no longer throw.
-- Checks: the Java checks now run in `gradle check` (they were never wired in); new `WorldmapServerTest`.
+- Checks: the Java checks now run in `gradle check` (they were never wired in); new `WorldmapServerTest`. The tile encoders, the manifest and heightmap mode of `mca2tiles` are now tested against docs/FORMAT.md.
+- Docs: the README now says that `mca2tiles` and `synth_world.py` need `numpy`, and that the mod does not serve the viewer page. docs/FORMAT.md no longer calls the server policy `worldmap` a kill switch (the mod cannot read it), and describes the whole manifest and which events the mod sends.
 
 ## 0.2.0 (2026-12-15)
 

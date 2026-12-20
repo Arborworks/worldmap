@@ -3,7 +3,9 @@
 All integers little-endian. Tiles are served raw (HTTP gzip optional; ~3.7 KB raw / 1.2 KB gz per busy chunk).
 
 ## URL scheme
-- `/data/manifest.json`  per dimension: `id`, `yMin`, `chunks` `[cx,cz,bytes,crc32]`, `lod` `[rx,rz,bytes,crc32]`, `bounds`, `center`; plus `stats`.
+- `/data/manifest.json`  top level: `format` (`"worldmap"`), `version`, `mode`, `lodStep`, `generated` (Unix seconds), `dimensions`, `stats`.
+  `dimensions` maps `<dim>` to `id`, `yMin`, `chunks` `[cx,cz,bytes,crc32]`, `lod` `[rx,rz,bytes,crc32]`, and (when it has chunks) `bounds` `[x0,z0,x1,z1]` and `center` `[x,z]` in blocks.
+  `<dim>` is the short name (`overworld`, `the_nether`, `the_end`); `id` is the full one (`minecraft:overworld`).
 - `/data/tiles/<dim>/<cx>/<cz>.bin`  chunk tile (WMT1)
 - `/data/lod/<dim>/<rx>/<rz>.bin`    heightmap LOD tile (WML1), one per 512x512 region
 - `/events`                          Server-Sent Events
@@ -21,15 +23,15 @@ Then palette RGBA, then u16 heights (0 = no data, else h-hMin+1; rows by z then 
 Tree canopies/logs are skipped so the LOD shows ground.
 
 ## Live tiles
-`/data/live/<dim with ':' as '_'>/<cx>/<cz>.png`: 16 x 16 RGBA PNG of a loaded chunk's top blocks (the `MOTION_BLOCKING` heightmap, so plants are skipped; air columns are transparent), one pixel per block, pixel (x, z) = block column (x, z) of the chunk. Colours are `tools/mca2tiles/colors.py` (water unshaded); a column higher than its northern neighbour is 10% brighter, lower 10% darker. Written by `/worldmap snapshot`; a `chunk` event follows each write.
+`/data/live/<dim with ':' as '_'>/<cx>/<cz>.png`: 16 x 16 RGBA PNG of a loaded chunk's top blocks (the `MOTION_BLOCKING` heightmap, so plants are skipped; air columns are transparent), one pixel per block, pixel (x, z) = block column (x, z) of the chunk. Colours are `tools/mca2tiles/colors.py` (water unshaded); a column higher than its northern neighbour is 10% brighter, lower 10% darker (the chunk's northernmost row, z = 0, is never shaded). Written by `/worldmap snapshot`; a `chunk` event follows each write.
 
 ## SSE events (JSON data)
 - `hello` `{v:1}`
 - `players` `{players:[{id,name,x,y,z,yaw}]}` (about 2 Hz)
-- `chunk` `{dim,cx,cz,v}` refetch that tile
-- `block` `{dim,x,y,z,block}` (optional fast path)
-- `policy` `{worldmap:"off"|...}` viewer blanks itself on `off`
+- `chunk` `{dim,cx,cz,v}` refetch that tile; `v` is an optional cache-busting value (the mod does not send it)
+- `block` `{dim,x,y,z,block}` (optional fast path; reserved: the mod does not send it and the viewer ignores it)
+- `policy` `{worldmap:"off"|...}` viewer blanks itself on `off` (the mod does not send it: it cannot read the policy in Arbor 0.8.0)
 
 ## Privacy
-Off by default (mod config `enabled=false`); server policy `worldmap=off` is a kill switch. Modes: full, surface (top N blocks),
+Off by default: mod config `enabled=false` is the real switch. The server policy `worldmap=off` does not stop the mod, which cannot read it in Arbor 0.8.0. Modes: full, surface (top N blocks),
 heightmap (LOD only). Ores are coloured as stone (no x-ray); block entities and containers are never exported. Binds 127.0.0.1 unless configured.
